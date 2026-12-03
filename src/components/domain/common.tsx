@@ -16,6 +16,10 @@ export async function api<T>(url: string, method = "GET", body?: unknown): Promi
   return payload;
   } catch (error) { if (method !== "GET") notify((error as Error).message, "error"); throw error; }
 }
+/** Today in the user's own time zone as YYYY-MM-DD (toISOString would give the UTC date). */
+export function localToday(now = new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 export async function downloadCsv(url: string, filename: string) {
   try {
     const response = await fetch(url);
@@ -37,7 +41,7 @@ export function useResource<T>(url: string) {
   return { data: state.key === key ? state.data : undefined, error: state.key === key ? state.error : undefined, loading: state.key !== key, refresh: () => setRevision(n => n + 1) };
 }
 export function PageTitle({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
-  return <div className="page-title page-top"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
+  return <div className="page-title page-top"><div className="page-heading"><h1>{title}</h1><p>{description}</p></div>{action && <div className="page-actions">{action}</div>}</div>;
 }
 export function ErrorBox({ message, retry }: { message: string; retry?: () => void }) {
   return <div className="error-message" role="alert">{message}{retry && <button className="text-button" onClick={retry}>Try again</button>}</div>;
@@ -63,11 +67,19 @@ export function Empty({
     </div>
   );
 }
-export function Modal({ title, children, close }: { title: string; children: React.ReactNode; close: () => void }) {
+export function Modal({ title, children, close, size = "md" }: { title: string; children: React.ReactNode; close: () => void; size?: "sm" | "md" | "lg" }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Only a press that both starts and ends on the backdrop closes the dialog, so drag-selecting text inside never dismisses it.
+  const pressedBackdrop = useRef(false);
   useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
-  return <dialog ref={ref} className="editor-dialog" aria-labelledby={titleId} onCancel={close}><div className="dialog-header"><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={close}><X size={20} /></button></div>{children}</dialog>;
+  return <dialog ref={ref} className={`editor-dialog editor-dialog-${size}`} aria-labelledby={titleId}
+    onCancel={event => { event.preventDefault(); close(); }}
+    onPointerDown={event => { pressedBackdrop.current = event.target === ref.current; }}
+    onClick={event => { if (pressedBackdrop.current && event.target === ref.current) close(); pressedBackdrop.current = false; }}>
+    <div className="dialog-header"><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={close}><X size={20} /></button></div>
+    <div className="dialog-body">{children}</div>
+  </dialog>;
 }
 export function Disclaimer() {
   return <p className="disclaimer tax-note">Estimates are for planning purposes and are not tax advice. US federal, 2026; USD only. Simplified QBI assumes below-threshold eligibility. State taxes, credits, W-2 wages, capital gains, and withholding are excluded.</p>;

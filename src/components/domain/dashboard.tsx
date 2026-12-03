@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { categoryColor } from "@/lib/category-colors";
 import type { dashboard } from "@/lib/domain/summary";
@@ -99,7 +100,7 @@ export function DashboardPage() {
       <PageTitle
         title="Your business at a glance"
         description="A little clarity for your next financial decision."
-        action={<Link href="/invoices" className="button">Create an invoice</Link>}
+        action={<Link href="/invoices?new=1" className="button"><Plus size={17} aria-hidden="true" />Create an invoice</Link>}
       />
       {loading && <Loading />}
       {error && <ErrorBox message={error} retry={refresh} />}

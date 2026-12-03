@@ -36,6 +36,10 @@ describe("tax and dashboard aggregation", () => {
     await expect(taxSummary("u1", { year: 2025 })).rejects.toMatchObject({ code: "UNSUPPORTED_YEAR" });
     await expect(taxSummary("u1", { asOf: "2026-12-01" })).rejects.toMatchObject({ code: "INVALID_AS_OF" });
     await expect(taxSummary("u1", { asOf: "2025-12-31" })).rejects.toMatchObject({ code: "INVALID_AS_OF" });
+    // 2026-10-22 20:00 UTC is already 2026-10-23 in Pakistan (UTC+5): the user's local today is accepted.
+    vi.setSystemTime(new Date("2026-10-22T20:00:00Z"));
+    await expect(taxSummary("u1", { asOf: "2026-10-23" })).resolves.toBeDefined();
+    await expect(taxSummary("u1", { asOf: "2026-10-24" })).rejects.toMatchObject({ code: "INVALID_AS_OF" });
     mock.user.findUnique.mockResolvedValue(null);
     await expect(getSettings("u1")).rejects.toMatchObject({ status: 404 });
   });

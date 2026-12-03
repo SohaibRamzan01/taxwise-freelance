@@ -199,10 +199,6 @@ td small, .compact-list small { display: block; color: var(--ink-2); font-size: 
 .status-void { background: var(--c-opex); color: var(--on-hl); }
 .success-message { padding: 10px 15px; border-radius: 7px; background: var(--c-rev); color: var(--on-hl); font-size: 13px; }
 .loading { padding: 60px; text-align: center; color: var(--ink-2); }
-.editor-dialog { border: 1px solid var(--rule); border-radius: 16px; width: min(780px, calc(100% - 32px)); max-height: 90dvh; overflow-y: auto; padding: 28px; color: var(--ink); box-shadow: var(--shadow-lift); }
-.editor-dialog::backdrop { background: rgba(15,21,34,.6); backdrop-filter: blur(3px); }
-.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.dialog-header h2 { font-size: 26px; margin: 0; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .field { display: grid; align-content: start; gap: 7px; font-size: 12px; font-weight: 600; min-width: 0; }
 .field input, .field select, .field textarea { width: 100%; font-size: 14px; font-weight: 400; }
@@ -243,7 +239,7 @@ td small, .compact-list small { display: block; color: var(--ink-2); font-size: 
 @media (max-width: 1100px) { .chart-grid { grid-template-columns: 1fr; } }
 @media (max-width: 650px) {
   .page-top, .pagination { align-items: flex-start; flex-direction: column; gap: 12px; }
-  .form-grid { grid-template-columns: 1fr; } .editor-dialog { padding: 20px; }
+  .form-grid { grid-template-columns: 1fr; }
   .invoice-item { grid-template-columns: 1fr 1fr auto; } .invoice-item .field:first-child { grid-column: 1 / -1; }
   .invoice-preview, .invoice-heading, .invoice-parties, .year-line { flex-direction: column; align-items: flex-start; }
   .invoice-paper { padding: 22px; } .business-block { text-align: left; }
@@ -411,8 +407,6 @@ input[type="file"]::file-selector-button { border: 1px solid var(--rule-2); bord
 .category-key strong { flex-shrink: 0; }
 .danger-button { background: #C0303A; color: #FFFFFF; box-shadow: none; }
 .danger-button:hover { background: #A3222C; }
-.editor-dialog { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow-lift); }
-.dialog-header h2 { overflow-wrap: anywhere; }
 .form-actions { flex-wrap: wrap; }
 .pagination .button { min-height: 40px; padding: 0 18px; font-size: 13px; }
 .panel-heading { flex-wrap: wrap; }
@@ -725,3 +719,127 @@ progress { accent-color: #746D00; max-width: 100%; }
 .toolbar .search-field input { padding-left: 38px; }
 
 .stat-value .money { font-family: inherit; letter-spacing: inherit; }
+
+/* Page header: title block and its actions share one row, then wrap as a whole group. */
+.page-top { flex-wrap: wrap; column-gap: 32px; row-gap: 18px; }
+.page-heading { flex: 1 1 320px; min-width: 0; }
+.page-actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.page-actions .button { min-height: 44px; padding-inline: 20px; gap: 8px; font-size: 14px; white-space: nowrap; }
+@media (max-width: 650px) {
+  /* The header stacks vertically here, so a flex-basis would become a height. */
+  .page-heading { flex: none; }
+  .page-actions { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .page-actions .page-primary { order: -1; grid-column: 1 / -1; }
+  .page-actions .button.secondary { padding-inline: 10px; font-size: 13px; gap: 6px; }
+}
+@media (max-width: 420px) { .page-actions .button.secondary svg { display: none; } }
+
+/* Modal dialogs. Tailwind's preflight zeroes every margin, which strips the UA's
+   margin:auto and pinned native <dialog>s to the top-left corner; restore centring. */
+.editor-dialog {
+  margin: auto; inset: 0; padding: 0;
+  width: min(680px, calc(100% - 32px)); max-height: min(88dvh, 900px);
+  flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--rule-2); border-radius: 16px; box-shadow: var(--shadow-lift);
+}
+.editor-dialog[open] { display: flex; }
+.editor-dialog-sm { width: min(460px, calc(100% - 32px)); }
+.editor-dialog-lg { width: min(860px, calc(100% - 32px)); }
+.editor-dialog::backdrop { background: rgba(9,13,22,.64); backdrop-filter: blur(4px); }
+html:has(.editor-dialog[open]) { overflow: hidden; }
+.dialog-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 20px 18px 28px; border-bottom: 1px solid var(--rule); }
+.dialog-header h2 { font-size: 24px; margin: 0; overflow-wrap: anywhere; }
+.dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 28px; }
+.dialog-body > p:last-of-type:not(.small) { margin-bottom: 0; }
+.dialog-body h3 { font-size: 17px; letter-spacing: -.02em; margin: 0 0 12px; }
+.dialog-body h3.editor-section { margin-top: 28px; }
+/* The action bar stays in reach while a long form scrolls underneath it. */
+.dialog-body > .form-actions:last-child, .dialog-body > form > .form-actions:last-child {
+  /* Sticky offsets are measured inside the scroller's padding, so cancel the 28px bottom padding. */
+  position: sticky; bottom: -28px; z-index: 1;
+  margin: 24px -28px -28px; padding: 16px 28px;
+  background: var(--surface); border-top: 1px solid var(--rule);
+}
+.suggest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; }
+.suggest-row p { flex: 1 1 240px; margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .editor-dialog[open] { animation: dialog-enter 240ms var(--ease-out); }
+  .editor-dialog[open]::backdrop { animation: backdrop-enter 200ms ease-out; }
+}
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes backdrop-enter { from { opacity: 0; } }
+@media (max-width: 650px) {
+  .editor-dialog, .editor-dialog-sm, .editor-dialog-lg { width: calc(100% - 24px); max-height: calc(100dvh - 24px); border-radius: 14px; }
+  .dialog-header { padding: 16px 12px 14px 20px; }
+  .dialog-header h2 { font-size: 21px; }
+  .dialog-body { padding: 20px 20px 20px; }
+  .dialog-body > .form-actions:last-child, .dialog-body > form > .form-actions:last-child { bottom: -20px; margin: 20px -20px -20px; padding: 14px 20px; }
+  .dialog-body .form-actions .button { flex: 1 1 0; }
+}
+/* Filter toolbar: let search give up width before a lone control wraps onto its own line. */
+.toolbar .search-field { flex: 1 1 160px; }
+.toolbar > select { max-width: 200px; text-overflow: ellipsis; }
+@media (max-width: 650px) { .toolbar > select { max-width: 100%; flex: 1 1 140px; } }
+
+/* Responsive sweep fixes (375 / 768 / 1024 / 1440). */
+/* Measure the workspace column, not the window: with the sidebar open, a 1024px window
+   leaves less room than a 768px one where the sidebar is hidden. */
+.workspace-main { container: workspace / inline-size; }
+@container workspace (max-width: 760px) {
+  .ledger-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-table th, .record-table td { padding-inline: 12px; }
+}
+/* Money must never break mid-number ("$82,480.0" / "0"). */
+.ledger-figure, .stat-value { overflow-wrap: normal; white-space: nowrap; }
+.ledger-figure .money, .ledger-highlight { white-space: nowrap; }
+@media (max-width: 400px) { .ledger-figure, .stat-value { font-size: 24px; } }
+
+/* Data tables: dates, chips and row actions keep their shape; a tight table scrolls sideways instead. */
+.record-table td.mono, .record-table td .mono, .record-table .status, .record-table .row-actions .text-button { white-space: nowrap; }
+.record-table .row-actions { flex-wrap: nowrap; }
+.filter-label { white-space: nowrap; }
+
+@media screen and (max-width: 640px) {
+  /* Card rows: the checkbox sits in the card's corner instead of its own "Select" row. */
+  .expense-table tbody tr { position: relative; }
+  .expense-table td[data-label="Select"] { position: absolute; top: 12px; left: 14px; display: block; padding: 0; }
+  .expense-table td[data-label="Select"]::before { display: none; }
+  .expense-table td[data-label="Select"] input { width: 22px; height: 22px; margin: 0; }
+  .expense-table td.record-heading { padding-left: 36px; min-height: 30px; }
+  .record-table .row-actions > :is(button, a) { min-width: 44px; min-height: 44px; }
+  /* Actions form the card's footer; their label repeated what the buttons already say. */
+  .record-table td[data-label="Actions"] { margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--rule); }
+  .record-table td[data-label="Actions"]::before { display: none; }
+  .record-table td[data-label="Actions"] .row-actions { justify-content: flex-end; flex-wrap: wrap; }
+}
+
+/* Tap targets in the mobile header. */
+@media (max-width: 800px) {
+  .workspace-header .mobile-menu { min-height: 44px; min-width: 44px; }
+  /* Stacked auth: the brand bar takes only its own height, the form gets the rest. */
+  .auth-layout { grid-template-rows: auto 1fr; }
+}
+
+/* Settings: the jurisdiction note sits between the heading and the first field. */
+.settings-form .panel > h2 + .muted { margin: -6px 0 20px; }
+
+/* Printable invoice on small screens: whole words, and a toolbar that wraps neatly. */
+.print-actions { flex-wrap: wrap; row-gap: 12px; }
+.invoice-paper th { white-space: nowrap; }
+.invoice-paper td { overflow-wrap: normal; word-break: normal; }
+.invoice-paper td:first-child { min-width: 84px; }
+@media (max-width: 650px) {
+  .print-actions { flex-direction: row; align-items: center; }
+  .print-actions .row-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .print-actions .row-actions .button { padding-inline: 12px; font-size: 14px; }
+  .invoice-paper th, .invoice-paper td { padding-inline: 6px; font-size: 12px; }
+  .invoice-paper th { font-size: 10px; letter-spacing: .04em; }
+  .invoice-paper th:first-child, .invoice-paper td:first-child { padding-left: 0; }
+  .invoice-paper th:last-child, .invoice-paper td:last-child { padding-right: 0; }
+}
+
+/* Landing hero fallback: the summary sheet is rotated 6deg, so at mid widths its corner
+   poked past the window and made the whole page scroll sideways. Keep it inside the stage. */
+@media (min-width: 901px) and (max-width: 1240px) { .summary-sheet { right: 4%; width: 66%; } }
+.receipt-stage { overflow-x: clip; overflow-clip-margin: 24px; }

@@ -20,7 +20,9 @@ export async function taxSummary(userId: string, options: { year?: number; asOf?
   const year = options.year ?? profile.taxYear;
   if (year !== rules2026.year) throw new ApiError(400, "UNSUPPORTED_YEAR", "Only the 2026 US federal rules are available.");
   const asOf = options.asOf ?? today();
-  if (asOf < `${year}-01-01` || asOf > today()) throw new ApiError(400, "INVALID_AS_OF", "As-of date must be within the tax year or later, and no later than today.");
+  // Browsers send their own local date, which runs up to 14 hours ahead of UTC (e.g. Pakistan after 7 PM UTC).
+  const latestLocalToday = new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);
+  if (asOf < `${year}-01-01` || asOf > latestLocalToday) throw new ApiError(400, "INVALID_AS_OF", "As-of date must be within the tax year or later, and no later than today.");
   const start = new Date(`${year}-01-01`);
   const until = new Date(Math.min(new Date(`${year + 1}-01-01`).getTime(), new Date(asOf).getTime() + 86400000));
   const where = { userId, date: { gte: start, lt: until } };

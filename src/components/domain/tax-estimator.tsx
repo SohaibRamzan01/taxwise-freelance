@@ -4,13 +4,13 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { taxPaymentLabels } from "@/lib/tax/labels";
 import type { AnnualEstimate, QuarterlySchedule, quarterlyPresentation } from "@/lib/tax";
-import { Disclaimer, ErrorBox, Loading, Modal, PageTitle, useResource } from "./common";
+import { Disclaimer, ErrorBox, Loading, localToday, Modal, PageTitle, useResource } from "./common";
 import { RecordForm, type RecordRow } from "./records";
 import { LedgerStrip, type LedgerCellItem } from "./ledger-strip";
 
 export function TaxEstimatorPage() {
   const [annualise, setAnnualise] = useState(true);
-  const [asOf, setAsOf] = useState(new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => localToday());
   const [record, setRecord] = useState(false);
   const resource = useResource<{ data: { estimate: AnnualEstimate; schedule: QuarterlySchedule; plan: ReturnType<typeof quarterlyPresentation>; payments: RecordRow[] } }>(`/api/tax/estimate?year=2026&annualise=${annualise}&asOf=${asOf}`);
   const d = resource.data?.data;
@@ -49,7 +49,7 @@ export function TaxEstimatorPage() {
       />
       <div className="toolbar">
         <label className="filter-label">Tax year<select aria-label="Tax year"><option>2026</option></select></label>
-        <label className="filter-label">As of<input type="date" min="2026-01-01" max={new Date().toISOString().slice(0, 10)} required value={asOf} onChange={e => setAsOf(e.target.value)} /></label>
+        <label className="filter-label">As of<input type="date" min="2026-01-01" max={localToday()} required value={asOf} onChange={e => setAsOf(e.target.value)} /></label>
         <label className="checkbox-label"><input type="checkbox" checked={annualise} onChange={e => setAnnualise(e.target.checked)} />Annualise YTD figures</label>
         <Link href="/settings" className="text-link">Filing status & safe harbour</Link>
       </div>
