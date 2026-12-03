@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { THEME_KEY, themeScript, toggleTheme } from "./theme";
+import { SIDEBAR_KEY, THEME_KEY, setSidebarCollapsed, themeScript, toggleTheme } from "./theme";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -49,5 +49,37 @@ describe("theme switching", () => {
     const { root } = setup("dark", true, true);
     expect(toggleTheme()).toBe("light");
     expect(root.dataset.theme).toBe("light");
+  });
+});
+
+describe("collapsible sidebar", () => {
+  it("restores a collapsed sidebar before paint, alongside the theme", () => {
+    const root = { dataset: {} };
+    const saved: Record<string, string> = { [THEME_KEY]: "dark", [SIDEBAR_KEY]: "collapsed" };
+    runInNewContext(themeScript, { document: { documentElement: root }, localStorage: { getItem: (key: string) => saved[key] ?? null } });
+    expect(root.dataset).toEqual({ theme: "dark", sidebar: "collapsed" });
+  });
+  it("keeps the sidebar expanded unless storage says collapsed", () => {
+    const root = { dataset: {} };
+    runInNewContext(themeScript, { document: { documentElement: root }, localStorage: { getItem: (key: string) => key === SIDEBAR_KEY ? "expanded" : null } });
+    expect(root.dataset).toEqual({});
+  });
+  it("collapses, expands and remembers the choice", () => {
+    const root: { dataset: Record<string, string> } = { dataset: {} };
+    const setItem = vi.fn();
+    vi.stubGlobal("document", { documentElement: root });
+    vi.stubGlobal("localStorage", { setItem });
+    expect(setSidebarCollapsed(true)).toBe(true);
+    expect(root.dataset.sidebar).toBe("collapsed");
+    expect(setSidebarCollapsed(false)).toBe(false);
+    expect(root.dataset.sidebar).toBeUndefined();
+    expect(setItem.mock.calls).toEqual([[SIDEBAR_KEY, "collapsed"], [SIDEBAR_KEY, "expanded"]]);
+  });
+  it("still collapses this tab when storage writes fail", () => {
+    const root: { dataset: Record<string, string> } = { dataset: {} };
+    vi.stubGlobal("document", { documentElement: root });
+    vi.stubGlobal("localStorage", { setItem: () => { throw new Error("blocked"); } });
+    expect(setSidebarCollapsed(true)).toBe(true);
+    expect(root.dataset.sidebar).toBe("collapsed");
   });
 });

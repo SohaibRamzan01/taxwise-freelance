@@ -123,7 +123,7 @@ svg { flex-shrink: 0; }
 .profile-name { font-size: 13px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-role { font-size: 10px; color: var(--ink-2); }
 .signout { border: 0; color: var(--ink-2); background: transparent; padding: 16px 10px 0; display: flex; align-items: center; gap: 10px; font-size: 12px; }
-.workspace { width: calc(100% - 246px); min-width: 0; }
+.workspace { flex: 1 1 0; width: auto; min-width: 0; }
 .workspace-header { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--rule); padding: 16px 32px; display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-2); min-height: 72px; }
 .workspace-main { max-width: 1280px; margin: auto; padding: 42px 40px; }
 .page-title h1 { font-size: clamp(32px, 3vw, 44px); margin: 10px 0 12px; }
@@ -843,3 +843,32 @@ html:has(.editor-dialog[open]) { overflow: hidden; }
    poked past the window and made the whole page scroll sideways. Keep it inside the stage. */
 @media (min-width: 901px) and (max-width: 1240px) { .summary-sheet { right: 4%; width: 66%; } }
 .receipt-stage { overflow-x: clip; overflow-clip-margin: 24px; }
+
+/* Collapsible sidebar (desktop). The pre-paint script sets :root[data-sidebar] from storage. */
+.header-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sidebar-toggle { margin-left: -8px; color: var(--ink-2); }
+.sidebar { transition: width 220ms var(--ease-out), padding 220ms var(--ease-out); overflow-x: hidden; }
+.sidebar .nav-text, .brand-text, .profile-text { transition: opacity 140ms ease; white-space: nowrap; }
+@media (min-width: 801px) {
+  /* Sticky makes the sidebar its own stacking context, so it must sit above the page for tooltips to show. */
+  .sidebar { z-index: 35; }
+  :root[data-sidebar="collapsed"] .sidebar { width: 84px; padding-inline: 14px; }
+  :root[data-sidebar="collapsed"] .sidebar .brand { margin-inline: 7px; }
+  :root[data-sidebar="collapsed"] .sidebar .brand-text,
+  :root[data-sidebar="collapsed"] .sidebar .nav-text,
+  :root[data-sidebar="collapsed"] .sidebar .profile-text { opacity: 0; width: 0; overflow: hidden; pointer-events: none; }
+  :root[data-sidebar="collapsed"] .nav-label { visibility: hidden; }
+  :root[data-sidebar="collapsed"] .sidebar nav a { justify-content: center; gap: 0; padding-inline: 0; height: 44px; }
+  :root[data-sidebar="collapsed"] .profile { justify-content: center; padding: 0; gap: 0; }
+  :root[data-sidebar="collapsed"] .signout { justify-content: center; gap: 0; width: 100%; padding-inline: 0; }
+  /* Labels come back as tooltips on hover and keyboard focus. */
+  :root[data-sidebar="collapsed"] .sidebar [data-tooltip] { position: relative; }
+  :root[data-sidebar="collapsed"] .sidebar [data-tooltip]:is(:hover, :focus-visible)::after {
+    /* Fixed (the sidebar clips overflow) with no top: a flex item's static position keeps it centred on its row. */
+    content: attr(data-tooltip); position: fixed; left: 92px; z-index: 50;
+    padding: 6px 10px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+    background: var(--ink); color: var(--ground); font-size: 12px; font-weight: 600; box-shadow: var(--shadow-paper);
+  }
+}
+@media (max-width: 800px) { .sidebar-toggle { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sidebar, .sidebar .nav-text, .brand-text, .profile-text { transition: none; } }
